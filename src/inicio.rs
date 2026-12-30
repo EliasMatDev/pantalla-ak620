@@ -27,7 +27,10 @@ pub fn cambiar(activo: bool) -> Result<(), String> {
     if salida.is_ok_and(|s| s.status.success()) && estaActivo() == activo {
         Ok(())
     } else {
-        Err("No pude cambiar el inicio con la PC. Vuelve a ejecutar instalar.ps1 como administrador.".into())
+        Err(texto!(
+            "No pude cambiar el inicio con la PC. Vuelve a ejecutar instalar.ps1 como administrador.",
+            "Could not change the start with the PC. Run instalar.ps1 again as administrator."
+        ))
     }
 }
 

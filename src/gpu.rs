@@ -22,7 +22,7 @@ unsafe extern "C" {
 pub struct Gpu(*mut u8);
 
 fn comprobar(codigo: i32) -> Result<(), String> {
-    if codigo == 0 { Ok(()) } else { Err(format!("No pude leer la GPU (error {codigo} de NVML).")) }
+    if codigo == 0 { Ok(()) } else { Err(texto!("No pude leer la GPU (error {codigo} de NVML).", "Could not read the GPU (NVML error {codigo}).")) }
 }
 
 impl Gpu {

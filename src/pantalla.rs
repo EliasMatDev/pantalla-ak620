@@ -35,14 +35,22 @@ fn buscarRuta() -> Option<String> {
 }
 
 pub fn abrir() -> Result<File, String> {
-    let ruta = buscarRuta().ok_or("No encuentro el AK620 Digital Pro. Revisa su cable USB.")?;
+    let ruta = buscarRuta().ok_or_else(|| {
+        texto!(
+            "No encuentro el AK620 Digital Pro. Revisa su cable USB.",
+            "Could not find the AK620 Digital Pro. Check its USB cable."
+        )
+    })?;
     // Compartir solo lectura impide que dos programas le escriban a la vez a la pantalla.
     const COMPARTIR_LECTURA: u32 = 1;
     OpenOptions::new()
         .write(true)
         .share_mode(COMPARTIR_LECTURA)
         .open(ruta)
-        .map_err(|e| format!("No pude abrir la pantalla. ¿Está abierto DeepCool u otra copia de este programa?\n\n{e}"))
+        .map_err(|e| texto!(
+            "No pude abrir la pantalla. ¿Está abierto DeepCool u otra copia de este programa?\n\n{e}",
+            "Could not open the display. Is DeepCool or another copy of this program open?\n\n{e}"
+        ))
 }
 
 pub fn enviar(pantalla: &mut Option<File>, lectura: &Lectura, enFahrenheit: bool) -> Result<(), String> {
@@ -53,7 +61,7 @@ pub fn enviar(pantalla: &mut Option<File>, lectura: &Lectura, enFahrenheit: bool
     if resultado.is_err() {
         *pantalla = None;
     }
-    resultado.map_err(|e| format!("La pantalla dejó de responder.\n\n{e}"))
+    resultado.map_err(|e| texto!("La pantalla dejó de responder.\n\n{e}", "The display stopped responding.\n\n{e}"))
 }
 
 fn armarMensaje(lectura: &Lectura, enFahrenheit: bool) -> [u8; 64] {

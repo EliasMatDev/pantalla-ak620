@@ -4,7 +4,7 @@
 
 Shows CPU and GPU data on the display of the **DeepCool AK620 Digital Pro** cooler, on Windows. It is a lightweight alternative to the official software, written in Rust with no dependencies.
 
-![Options menu](menu.png)
+![Options menu](menu.en.png)
 
 ## What it does
 
@@ -12,17 +12,9 @@ Shows CPU and GPU data on the display of the **DeepCool AK620 Digital Pro** cool
 - Switches between CPU and GPU every 3, 5, 10 or 30 seconds, or stays on just one of them.
 - Celsius or Fahrenheit.
 - Starts with the PC, which you can turn on or off from the menu.
+- In Spanish or English. It starts in Spanish: to change it, choose **Idioma / Language → English** in the menu.
 
-Open the menu with the **Pantalla AK620** shortcut or the icon next to the clock. The program itself is in Spanish:
-
-| Menu | Meaning |
-| --- | --- |
-| Alternar CPU y GPU | Switch between CPU and GPU |
-| Solo CPU / Solo GPU | CPU only / GPU only |
-| Cambiar cada | Switch every (3, 5, 10 or 30 seconds) |
-| Usar Fahrenheit | Use Fahrenheit |
-| Iniciar con la PC | Start with the PC |
-| Salir | Exit |
+Open the menu with the **Pantalla AK620** shortcut or the icon next to the clock.
 
 ## Requirements
 

@@ -1,5 +1,5 @@
 //! Icono junto al reloj y menú de opciones.
-use crate::{Estado, aUtf16, ajustes::{Ajustes, Vista}, inicio};
+use crate::{Estado, aUtf16, ajustes::{Ajustes, Vista}, idioma, inicio};
 use std::{
     cell::{Cell, RefCell},
     mem::zeroed,
@@ -21,6 +21,8 @@ const OPCION_GPU: usize = 3;
 const OPCION_FAHRENHEIT: usize = 4;
 const OPCION_SALIR: usize = 5;
 const OPCION_INICIO: usize = 6;
+const OPCION_ESPANOL: usize = 7;
+const OPCION_INGLES: usize = 8;
 const OPCION_SEGUNDOS: usize = 100;
 
 const WM_DESTROY: u32 = 0x0002;
@@ -166,7 +168,7 @@ pub fn correr(estado: Estado) -> Result<(), String> {
             0, nombre.as_ptr(), aUtf16(NOMBRE).as_ptr(), 0, 0, 0, 0, 0, null_mut(), null_mut(), programa, null(),
         );
         if ventana.is_null() {
-            return Err("No pude crear el menú.".into());
+            return Err(texto!("No pude crear el menú.", "Could not create the menu."));
         }
         // El programa corre como administrador: sin esto Windows descarta los mensajes del escritorio.
         for mensaje in [MSG_BANDEJA, MSG_ABRIR_MENU, MSG_BARRA_CREADA.get()] {
@@ -249,21 +251,25 @@ fn abrirMenu(ventana: Manejador) {
     let opcion = unsafe {
         let agregar = |menu, opciones, id, texto: &str| AppendMenuW(menu, opciones, id, aUtf16(texto).as_ptr());
         let menu = CreatePopupMenu();
-        agregar(menu, marcar(ajustes.vista == Vista::Alternar), OPCION_ALTERNAR, "&Alternar CPU y GPU");
-        agregar(menu, marcar(ajustes.vista == Vista::Cpu), OPCION_CPU, "Solo &CPU");
-        agregar(menu, marcar(ajustes.vista == Vista::Gpu), OPCION_GPU, "Solo &GPU");
+        agregar(menu, marcar(ajustes.vista == Vista::Alternar), OPCION_ALTERNAR, &texto!("&Alternar CPU y GPU", "&Alternate CPU and GPU"));
+        agregar(menu, marcar(ajustes.vista == Vista::Cpu), OPCION_CPU, &texto!("Solo &CPU", "&CPU only"));
+        agregar(menu, marcar(ajustes.vista == Vista::Gpu), OPCION_GPU, &texto!("Solo &GPU", "&GPU only"));
         agregar(menu, SEPARADOR, 0, "");
         let tiempos = CreatePopupMenu();
         for segundos in SEGUNDOS_A_ELEGIR {
             let id = OPCION_SEGUNDOS + segundos as usize;
-            agregar(tiempos, marcar(ajustes.segundos == segundos), id, &format!("{segundos} segundos"));
+            agregar(tiempos, marcar(ajustes.segundos == segundos), id, &texto!("{segundos} segundos", "{segundos} seconds"));
         }
         let apagada = if ajustes.vista == Vista::Alternar { 0 } else { APAGADA };
-        agregar(menu, SUBMENU | apagada, tiempos as usize, "Cambiar cada");
-        agregar(menu, marcar(ajustes.enFahrenheit), OPCION_FAHRENHEIT, "Usar &Fahrenheit");
-        agregar(menu, marcar(iniciaConLaPc), OPCION_INICIO, "&Iniciar con la PC");
+        agregar(menu, SUBMENU | apagada, tiempos as usize, &texto!("Cambiar cada", "Change every"));
+        agregar(menu, marcar(ajustes.enFahrenheit), OPCION_FAHRENHEIT, &texto!("Usar &Fahrenheit", "Use &Fahrenheit"));
+        agregar(menu, marcar(iniciaConLaPc), OPCION_INICIO, &texto!("&Iniciar con la PC", "&Start with the PC"));
+        let idiomas = CreatePopupMenu();
+        agregar(idiomas, marcar(!ajustes.enIngles), OPCION_ESPANOL, "E&spañol");
+        agregar(idiomas, marcar(ajustes.enIngles), OPCION_INGLES, "&English");
+        agregar(menu, SUBMENU, idiomas as usize, "Idioma / &Language");
         agregar(menu, SEPARADOR, 0, "");
-        agregar(menu, 0, OPCION_SALIR, "&Salir");
+        agregar(menu, 0, OPCION_SALIR, &texto!("&Salir", "E&xit"));
 
         let mut punto = Punto { x: 0, y: 0 };
         GetCursorPos(&mut punto);
@@ -288,6 +294,7 @@ fn abrirMenu(ventana: Manejador) {
         _ => {
             let guardado = conEstado(|estado| {
                 aplicarOpcion(&mut estado.ajustes, opcion);
+                idioma::usarIngles(estado.ajustes.enIngles);
                 estado.segundo = 0;
                 estado.ajustes.guardar()
             });
@@ -304,6 +311,8 @@ fn aplicarOpcion(ajustes: &mut Ajustes, opcion: usize) {
         OPCION_CPU => ajustes.vista = Vista::Cpu,
         OPCION_GPU => ajustes.vista = Vista::Gpu,
         OPCION_FAHRENHEIT => ajustes.enFahrenheit = !ajustes.enFahrenheit,
+        OPCION_ESPANOL => ajustes.enIngles = false,
+        OPCION_INGLES => ajustes.enIngles = true,
         _ => ajustes.segundos = (opcion - OPCION_SEGUNDOS) as u32,
     }
 }
@@ -319,7 +328,10 @@ pub fn abrirMenuDelPrograma() -> Result<(), String> {
         // La tarea ya tiene permisos de administrador, así no aparece el aviso de Windows.
         let salida = Command::new("schtasks").args(["/run", "/tn", NOMBRE]).creation_flags(SIN_CONSOLA).output();
         if !salida.is_ok_and(|s| s.status.success()) {
-            return Err("No pude iniciar el programa. Vuelve a ejecutar instalar.ps1 como administrador.".into());
+            return Err(texto!(
+                "No pude iniciar el programa. Vuelve a ejecutar instalar.ps1 como administrador.",
+                "Could not start the program. Run instalar.ps1 again as administrator."
+            ));
         }
         for _ in 0..50 {
             sleep(Duration::from_millis(100));
@@ -354,13 +366,15 @@ mod pruebas {
 
     #[test]
     fn aplicaCadaOpcion() {
-        let mut ajustes = Ajustes { vista: Vista::Alternar, segundos: 5, enFahrenheit: false };
+        let mut ajustes = Ajustes { vista: Vista::Alternar, segundos: 5, enFahrenheit: false, enIngles: false };
         aplicarOpcion(&mut ajustes, OPCION_GPU);
         aplicarOpcion(&mut ajustes, OPCION_SEGUNDOS + 30);
         aplicarOpcion(&mut ajustes, OPCION_FAHRENHEIT);
-        assert_eq!(ajustes, Ajustes { vista: Vista::Gpu, segundos: 30, enFahrenheit: true });
+        aplicarOpcion(&mut ajustes, OPCION_INGLES);
+        assert_eq!(ajustes, Ajustes { vista: Vista::Gpu, segundos: 30, enFahrenheit: true, enIngles: true });
         aplicarOpcion(&mut ajustes, OPCION_FAHRENHEIT);
         aplicarOpcion(&mut ajustes, OPCION_CPU);
-        assert_eq!(ajustes, Ajustes { vista: Vista::Cpu, segundos: 30, enFahrenheit: false });
+        aplicarOpcion(&mut ajustes, OPCION_ESPANOL);
+        assert_eq!(ajustes, Ajustes { vista: Vista::Cpu, segundos: 30, enFahrenheit: false, enIngles: false });
     }
 }

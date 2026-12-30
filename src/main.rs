@@ -2,6 +2,8 @@
 #![allow(non_snake_case)]
 #![windows_subsystem = "windows"]
 
+#[macro_use]
+mod idioma;
 mod ajustes;
 mod cpu;
 mod gpu;
@@ -35,9 +37,9 @@ pub struct Estado {
 }
 
 impl Estado {
-    fn abrir() -> Result<Self, String> {
+    fn abrir(ajustes: ajustes::Ajustes) -> Result<Self, String> {
         Ok(Estado {
-            ajustes: ajustes::Ajustes::cargar(),
+            ajustes,
             cpu: cpu::Cpu::abrir()?,
             gpu: gpu::Gpu::abrir()?,
             pantalla: Some(pantalla::abrir()?),
@@ -64,10 +66,12 @@ impl Estado {
 }
 
 fn main() {
+    let ajustes = ajustes::Ajustes::cargar();
+    idioma::usarIngles(ajustes.enIngles);
     let resultado = if std::env::args().nth(1).as_deref() == Some("--abrir") {
         ventana::abrirMenuDelPrograma()
     } else {
-        Estado::abrir().and_then(ventana::correr)
+        Estado::abrir(ajustes).and_then(ventana::correr)
     };
     if let Err(error) = resultado {
         ventana::mostrarError(&error);
