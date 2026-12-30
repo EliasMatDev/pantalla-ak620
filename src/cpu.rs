@@ -42,14 +42,14 @@ impl Driver {
     fn abrir() -> Result<Self, String> {
         let modulo = std::env::current_exe()
             .and_then(|exe| std::fs::read(exe.with_file_name(MODULO)))
-            .map_err(|e| format!("Falta {MODULO} junto al programa.\n\n{e}"))?;
+            .map_err(|e| texto!("Falta {MODULO} junto al programa.\n\n{e}", "{MODULO} is missing next to the program.\n\n{e}"))?;
         let libreria = unsafe { LoadLibraryW(aUtf16(LIBRERIA).as_ptr()) };
         if libreria.is_null() {
-            return Err("Falta el driver PawnIO (https://pawnio.eu).".into());
+            return Err(texto!("Falta el driver PawnIO (https://pawnio.eu).", "The PawnIO driver is missing (https://pawnio.eu)."));
         }
         let buscar = |nombre: &CStr| {
             let funcion = unsafe { GetProcAddress(libreria, nombre.as_ptr()) };
-            if funcion.is_null() { Err(format!("PawnIO no tiene {nombre:?}.")) } else { Ok(funcion) }
+            if funcion.is_null() { Err(texto!("PawnIO no tiene {nombre:?}.", "PawnIO does not have {nombre:?}.")) } else { Ok(funcion) }
         };
         let abrir: Abrir = unsafe { transmute(buscar(c"pawnio_open")?) };
         let cargar: Cargar = unsafe { transmute(buscar(c"pawnio_load")?) };
@@ -58,16 +58,22 @@ impl Driver {
         let mut manejador = null_mut();
         let codigo = unsafe { abrir(&mut manejador) };
         if codigo < 0 {
-            return Err(format!("No pude abrir PawnIO ({codigo:#x}). Ejecuta el programa como administrador."));
+            return Err(texto!(
+                "No pude abrir PawnIO ({codigo:#x}). Ejecuta el programa como administrador.",
+                "Could not open PawnIO ({codigo:#x}). Run the program as administrator."
+            ));
         }
         let codigo = unsafe { cargar(manejador, modulo.as_ptr(), modulo.len()) };
         if codigo < 0 {
-            return Err(format!("PawnIO rechazó {MODULO} ({codigo:#x})."));
+            return Err(texto!("PawnIO rechazó {MODULO} ({codigo:#x}).", "PawnIO rejected {MODULO} ({codigo:#x})."));
         }
         // Nombre acordado entre monitores de hardware para no pisarse al leer por PCI.
         let turnoPci = unsafe { CreateMutexW(null(), 0, aUtf16(r"Global\Access_PCI").as_ptr()) };
         if turnoPci.is_null() {
-            return Err("No pude coordinarme con los otros monitores de hardware.".into());
+            return Err(texto!(
+                "No pude coordinarme con los otros monitores de hardware.",
+                "Could not coordinate with the other hardware monitors."
+            ));
         }
         Ok(Driver { manejador, ejecutar, turnoPci })
     }
@@ -78,7 +84,10 @@ impl Driver {
             (self.ejecutar)(self.manejador, funcion.as_ptr(), &direccion, 1, &mut valor, 1, &mut leidos)
         };
         if codigo < 0 || leidos != 1 {
-            return Err(format!("No pude leer el sensor {direccion:#x} de la CPU ({codigo:#x})."));
+            return Err(texto!(
+                "No pude leer el sensor {direccion:#x} de la CPU ({codigo:#x}).",
+                "Could not read CPU sensor {direccion:#x} ({codigo:#x})."
+            ));
         }
         Ok(valor)
     }
@@ -91,7 +100,10 @@ impl Driver {
         const LIBRE: u32 = 0;
         const ABANDONADO: u32 = 0x80;
         if !matches!(unsafe { WaitForSingleObject(self.turnoPci, 500) }, LIBRE | ABANDONADO) {
-            return Err("Otro monitor de hardware tiene ocupado el sensor de temperatura.".into());
+            return Err(texto!(
+                "Otro monitor de hardware tiene ocupado el sensor de temperatura.",
+                "Another hardware monitor is keeping the temperature sensor busy."
+            ));
         }
         let valor = self.leer(c"ioctl_read_smn", SMN_TEMPERATURA);
         unsafe { ReleaseMutex(self.turnoPci) };

@@ -12,6 +12,7 @@ Muestra los datos de la CPU y la GPU en la pantalla del disipador **DeepCool AK6
 - Alterna entre CPU y GPU cada 3, 5, 10 o 30 segundos, o deja fija una de las dos.
 - Grados Celsius o Fahrenheit.
 - Inicio con la PC, que se activa o desactiva desde el menú.
+- En español o en inglés: se elige en **Idioma / Language**.
 
 El menú se abre con el acceso directo **Pantalla AK620** o con el icono junto al reloj.
 
