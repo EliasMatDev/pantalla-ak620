@@ -70,3 +70,7 @@ Las que necesitan el disipador conectado o permisos de administrador se ejecutan
 - `AMDFamily17.bin` viene de [PawnIO.Modules](https://github.com/namazso/PawnIO.Modules) 0.2.12, de namazso, sin modificar. Tiene licencia LGPL 2.1 o posterior, incluida en `AMDFamily17.LICENCIA.txt`; su código fuente está en ese repositorio.
 
 Proyecto no oficial, sin relación con DeepCool. DeepCool y AK620 son marcas de su propietario.
+
+## Licencia
+
+[MIT](LICENSE), salvo `AMDFamily17.bin`, que conserva la suya.
