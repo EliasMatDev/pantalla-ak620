@@ -1,5 +1,7 @@
 # Pantalla AK620
 
+**Español** | [English](README.en.md)
+
 Muestra los datos de la CPU y la GPU en la pantalla del disipador **DeepCool AK620 Digital Pro**, en Windows. Es una alternativa ligera al programa oficial, escrita en Rust y sin dependencias.
 
 ![Menú de opciones](menu.png)
